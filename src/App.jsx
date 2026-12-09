@@ -1656,9 +1656,6 @@ function QcApp({ user, onLogout }) {
 
   // What the user sees: a drop shorter than GRACE_MS is invisible (we reconnect in ~1-2s).
   const linkOk   = connected || (hasConnected && linkLevel !== "down");
-  const linkTone = linkOk ? "success" : "danger";
-  const linkText = linkOk ? "Connected" : "Disconnected";
-  const showLinkPill = hasConnected || linkLevel === "down"; // nothing is shown during the first second or two of page load
 
   const phaseInfo    = PHASE_LABELS[phase] || null;
   const hasArtifacts = !!(
@@ -1766,12 +1763,6 @@ function QcApp({ user, onLogout }) {
                   title="Team discussion about this screen">
                   Discussion{discCount > 0 && <span className="disc-badge">{discCount}</span>}
                 </button>
-              )}
-              {showLinkPill && (
-                <span className={`pill ${linkTone}`}>
-                  <span className="pill-dot" />
-                  Backend: {linkText}
-                </span>
               )}
               {view === "dashboard" && phaseInfo && (
                 <span className={`pill ${phaseInfo.tone}`}>
