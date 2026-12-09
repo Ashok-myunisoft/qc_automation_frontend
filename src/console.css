@@ -2,7 +2,7 @@
 
 /* ── bell: announcements ── */
 .bell-ann-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--brand-dark, var(--brand)); margin-bottom: 2px; }
-.bell-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bell-clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bell-item.expired .bell-msg { text-decoration: none; }
 .bell-item:not(.unread) .bell-ann-label { color: var(--text-muted); }
 .bell-item:not(.unread) .bell-msg { color: var(--text-secondary); font-weight: 400; }
