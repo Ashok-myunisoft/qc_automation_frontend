@@ -644,7 +644,10 @@ function QcApp({ user, onLogout }) {
   const [catalog, setCatalog] = useState([]);            // [{module, screens:[...]}]
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
-  // Fetch, Generate, Auto generate and Auto run all use this same QC-repo list (the big source repo is not read for the dropdowns).
+  const [sourceCatalog, setSourceCatalog] = useState([]);
+  const [sourceCatalogLoading, setSourceCatalogLoading] = useState(false);
+  const [sourceCatalogError, setSourceCatalogError] = useState("");
+  const [sourceCatalogRefreshing, setSourceCatalogRefreshing] = useState(false);
 
   // Refine box (review stage).
   const [refineText, setRefineText] = useState("");
@@ -836,9 +839,16 @@ function QcApp({ user, onLogout }) {
         setEnvMenuOpen(false);
         setAlert(null);
       } else if (msg.type === "catalog") {
-        setCatalog(Array.isArray(msg.modules) ? msg.modules : []);
-        setCatalogError(msg.error ? String(msg.error) : "");
-        setCatalogLoading(false);
+        if (msg.kind === "source") {
+          if (Array.isArray(msg.modules) && (msg.modules.length || !msg.error)) setSourceCatalog(msg.modules);
+          setSourceCatalogError(msg.error ? String(msg.error) : (msg.refresh_error ? "Source refresh failed; showing the saved list." : ""));
+          setSourceCatalogRefreshing(!!msg.refreshing);
+          setSourceCatalogLoading(false);
+        } else {
+          if (Array.isArray(msg.modules)) setCatalog(msg.modules);
+          setCatalogError(msg.error ? String(msg.error) : "");
+          setCatalogLoading(false);
+        }
       } else if (msg.type === "refine_progress") {
         setRefineProgress(String(msg.text || ""));
       } else if (msg.type === "refine_done") {
@@ -916,6 +926,8 @@ function QcApp({ user, onLogout }) {
         try {
           sock.send(JSON.stringify({ action: "list_catalog" }));
           setCatalogLoading(true);
+          sock.send(JSON.stringify({ action: "list_catalog", kind: "source" }));
+          setSourceCatalogLoading(true);
         } catch (e) { /* ignore */ }
         stopHeartbeat();
         heartbeatTimer = setInterval(() => {
@@ -1027,6 +1039,16 @@ function QcApp({ user, onLogout }) {
     setAlert({ message: "Not connected to the backend yet — please wait a moment and try again.", tone: "danger" });
     return false;
   };
+
+  useEffect(() => {
+    if (!sourceCatalogRefreshing) return undefined;
+    const timer = setTimeout(() => {
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ action: "list_catalog", kind: "source" }));
+      }
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [sourceCatalogRefreshing, sourceCatalog]);
 
   const addModuleChip = () => {
     const v = chipDraft.trim();
@@ -1217,13 +1239,17 @@ function QcApp({ user, onLogout }) {
   const moduleMeta = (name) => withScenarios(lastRunMeta(lastRunOfModule(lastRuns, name)), moduleScenarios(name));
   const screenMeta = (name) => withScenarios(lastRunMeta(lastRunOfScreen(lastRuns, moduleName, name)), screenScenarios(name));
 
-  const refreshCatalog = () => {
-    if (send({ action: "list_catalog", refresh: true })) setCatalogLoading(true);
+  const refreshCatalog = (requestedKind) => {
+    const kind = requestedKind || (mode === "generate" || mode === "autorun" ? "source" : "qc");
+    if (send({ action: "list_catalog", kind, refresh: true })) {
+      if (kind === "source") setSourceCatalogLoading(true);
+      else setCatalogLoading(true);
+    }
   };
-  // Every mode picks from the same QC-repo list.
-  const activeCatalog = catalog;
-  const activeLoading = catalogLoading;
-  const activeError   = catalogError;
+  const useSourceCatalog = mode === "generate" || mode === "autorun";
+  const activeCatalog = useSourceCatalog ? sourceCatalog : catalog;
+  const activeLoading = useSourceCatalog ? sourceCatalogLoading : catalogLoading;
+  const activeError = useSourceCatalog ? sourceCatalogError : catalogError;
   const moduleNames = useMemo(() => activeCatalog.map((m) => m.module), [activeCatalog]);
   const findCatalogModule = (name) => activeCatalog.find((m) => catKey(m.module) === catKey(name));
   const screenOptions = (() => {
@@ -1236,9 +1262,14 @@ function QcApp({ user, onLogout }) {
     if (activeError) return null;
     if (!known || known.length === 0) return null;
     if (known.some((k) => catKey(k) === catKey(value))) return null;
+    if (useSourceCatalog) {
+      return kind === "module"
+        ? "Not in the source repository list. Check the module name before generating."
+        : "Not in this source module's screen list. Check the screen name before generating.";
+    }
     return kind === "module"
-      ? "Not in the repo list. Fetch will report it as not present; Generate will treat it as a new module."
-      : "Not in this module's list. Fetch will report it as not present; Generate will treat it as a new screen.";
+      ? "Not in the QC test repository. No existing tests were found for this module."
+      : "Not in this module's QC tests. Generate new tests to add this screen.";
   };
 
   const currentModuleList = () =>
@@ -1809,7 +1840,7 @@ function QcApp({ user, onLogout }) {
               onRunSelected={runFromTracking}
               onRegenerate={regenerateFromTracking}
               onOpenInDashboard={openInDashboard}
-              onRefresh={() => { refreshCatalog(); loadTracking(); loadScenarioCounts(true); loadSourceStatus(true); }}
+              onRefresh={() => { refreshCatalog("qc"); loadTracking(); loadScenarioCounts(true); loadSourceStatus(true); }}
               onOpenHistory={openHistoryFor}
             />
           )}
@@ -1860,7 +1891,7 @@ function QcApp({ user, onLogout }) {
                   <button
                     type="button"
                     className="icon-btn-sm"
-                    title="Refresh the module / screen list from the QC repo"
+                    title={`Refresh the module / screen list from the ${useSourceCatalog ? "source" : "QC test"} repo`}
                     onClick={() => refreshCatalog()}
                     disabled={activeLoading}
                   >
@@ -1880,7 +1911,7 @@ function QcApp({ user, onLogout }) {
                         options={moduleNames}
                         loading={activeLoading}
                         loadingText="Loading modules…"
-                        meta={moduleMeta}
+                        meta={useSourceCatalog ? undefined : moduleMeta}
                         onPick={(o) => {
                           setModuleChips((prev) => (prev.includes(o) ? prev : [...prev, o]));
                           setChipDraft("");
@@ -1889,7 +1920,7 @@ function QcApp({ user, onLogout }) {
                         onBlur={addModuleChip}
                         disabled={busy}
                       />
-                      {activeError && <p className="hint hint-tight">Module list unavailable — type the names instead.</p>}
+                      {activeError && <p className="hint hint-tight">{activeCatalog.length ? activeError : "Module list unavailable — type the names instead."}</p>}
                       {nameHint("module", chipDraft, moduleNames) && (
                         <p className="hint hint-tight">{nameHint("module", chipDraft, moduleNames)}</p>
                       )}
@@ -1922,7 +1953,7 @@ function QcApp({ user, onLogout }) {
                         options={moduleNames}
                         loading={activeLoading}
                         loadingText="Loading modules…"
-                        meta={moduleMeta}
+                        meta={useSourceCatalog ? undefined : moduleMeta}
                         onPick={(o) => {
                           const m = findCatalogModule(o);
                           const keep = m && (m.screens || []).some((s) => catKey(s) === catKey(screen));
@@ -1930,7 +1961,7 @@ function QcApp({ user, onLogout }) {
                         }}
                         disabled={busy}
                       />
-                      {activeError && <p className="hint hint-tight">Module list unavailable — type the name instead.</p>}
+                      {activeError && <p className="hint hint-tight">{activeCatalog.length ? activeError : "Module list unavailable — type the name instead."}</p>}
                       {nameHint("module", moduleName, moduleNames) && (
                         <p className="hint hint-tight">{nameHint("module", moduleName, moduleNames)}</p>
                       )}
@@ -1946,7 +1977,7 @@ function QcApp({ user, onLogout }) {
                         options={screenOptions}
                         loading={activeLoading && screenOptions.length === 0}
                         loadingText="Loading screens…"
-                        meta={screenMeta}
+                        meta={useSourceCatalog ? undefined : screenMeta}
                         disabled={busy}
                       />
                       {nameHint("screen", screen, screenOptions) && (
