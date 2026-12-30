@@ -87,7 +87,7 @@ export default function Sidebar({ view, setView, envConfirmed, onOpenEnv, connec
             </svg>
           </div>
           <div className="sidebar-brand-text">
-            <div className="sidebar-title">QC Test Console</div>
+            <div className="sidebar-title">QC Automation Console</div>
             <div className="sidebar-sub">GoodBooks ERP</div>
           </div>
         </div>

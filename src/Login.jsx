@@ -68,7 +68,7 @@ export default function Login({ onLoggedIn }) {
             </svg>
           </div>
 
-          <h1 className="lg-title">QC Test Console</h1>
+          <h1 className="lg-title">QC Automation Console</h1>
           <p className="lg-sub">Sign in with your ERP login to continue</p>
 
           <div className="lg-field">

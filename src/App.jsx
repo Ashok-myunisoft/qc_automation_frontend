@@ -383,7 +383,7 @@ function PanelHead({ icon, title, meta, children }) {
   );
 }
 
-// A feature / script panel with a Maximize / Restore button (same idea as the log panel).
+// A feature / script panel with a Maximize / Minimize button (same idea as the log panel).
 // Maximizing only adds a CSS class (see .sxs-panel.maximized in index.css), so nothing inside
 // the panel is re-created: opened scenarios, scroll position and an open editor are kept.
 // Esc or a click on the dark backdrop also restores it.
@@ -406,11 +406,11 @@ function SxsPanel({ icon, title, headExtras, children }) {
           <button
             type="button"
             className="panel-edit-btn"
-            title={maximized ? "Restore (Esc)" : "Maximize"}
+            title={maximized ? "Minimize (Esc)" : "Maximize"}
             onClick={() => setMaximized((v) => !v)}
           >
             {maximized ? <IconMinimize size={13} /> : <IconMaximize size={13} />}
-            {maximized ? "Restore" : "Maximize"}
+            {maximized ? "Minimize" : "Maximize"}
           </button>
         </PanelHead>
         <div className="sxs-body">{children}</div>
@@ -2720,7 +2720,7 @@ function QcApp({ user, onLogout }) {
                     {busy && <span className="streaming"><span className="pulse" />Streaming…</span>}
                     <button className="term-toggle" onClick={() => setLogMaximized((v) => !v)}>
                       {logMaximized ? <IconMinimize size={13} /> : <IconMaximize size={13} />}
-                      {logMaximized ? "Restore" : "Maximize"}
+                      {logMaximized ? "Minimize" : "Maximize"}
                     </button>
                   </div>
 
