@@ -10,6 +10,16 @@ const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g;
 
 export const chatKey = (module, screen) => `${module}|${screen}`;
 
+// In a chat the only thing colour should say is WHO is talking, so an avatar's
+// tint is derived from the person rather than from the product's accent.
+// Six tints, stable for a given name — see .disc-avatar[data-tint] in index.css.
+export function avatarTint(who) {
+  const s = String(who || "?");
+  let h = 0;
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h % 6;
+}
+
 function dayLabel(iso) {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "";
@@ -226,7 +236,7 @@ export default function ScreenChat({ apiBase, module, screen, onActivity }) {
       <div key={m.id}>
         {newDay && <div className="disc-day"><span>{dayLabel(m.created_at)}</span></div>}
         <div className={`disc-msg${mine ? " mine" : ""}${grouped ? " grouped" : ""}`}>
-          <div className="disc-avatar" aria-hidden="true">
+          <div className="disc-avatar" data-tint={avatarTint(m.author_code || m.author_name)} aria-hidden="true">
             {grouped ? "" : (m.author_name || m.author_code || "?").trim().charAt(0).toUpperCase()}
           </div>
           <div className="disc-main">

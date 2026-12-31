@@ -2,7 +2,42 @@ import { useState } from "react";
 import { API_BASE } from "./config";
 import { lastLogin, saveAuth, getAuth } from "./auth";
 
-// Login screen. Same user code / password people use for the ERP. The database is always UNISOFTGB5.
+// The spec behind the sign-in card: Cypress in the shape this console actually
+// generates for GoodBooks, because the most characteristic artefact in this
+// product's world is a generated spec. Decorative only — aria-hidden.
+const SPEC = `Cypress.Commands.add('navigatePath', (module, screen) => {
+  cy.get('[data-cy="side-menu"]').contains(module).click();
+  cy.get(\`[data-cy="\${screen}-menu"]\`).should('be.visible').click();
+});
+
+describe('Admin > Activity Type', () => {
+  beforeEach(() => {
+    cy.login(Cypress.env('userCode'), Cypress.env('password'));
+    cy.navigatePath('Admin', 'ActivityType');
+  });
+
+  it('creates an internal audit activity type', () => {
+    cy.get('[data-cy="btn-bordered"]').click();
+    cy.get('[data-cy="Name-PickList"]').clear().type('Internal audit');
+    cy.get('[data-cy="save-button"]').click();
+    cy.get('.toast--success').should('contain', 'Saved');
+    cy.get('.ag-center-cols-viewport')
+      .contains('Internal audit')
+      .should('be.visible');
+  });
+
+  it('rejects a duplicate name', () => {
+    cy.get('[data-cy="btn-bordered"]').click();
+    cy.get('[data-cy="Name-PickList"]').type('Internal audit');
+    cy.get('[data-cy="save-button"]').click();
+    cy.get('.validation-message').should('contain', 'already exists');
+  });
+});
+
+// 142 passed · 2 failed · 0 skipped — 26.56s`;
+
+// Login screen. Same username / password people use for the ERP. The database is always UNISOFTGB5.
+// The field is still sent to the backend as `userCode` - only the wording people see changed.
 // The backend asks the ERP to check them; this page never talks to the ERP directly.
 // All the look of this page is in the STYLES block at the bottom, so index.css does not need to change.
 const DATABASE = "UNISOFTGB5";
@@ -19,7 +54,7 @@ export default function Login({ onLoggedIn }) {
     e.preventDefault();
     if (busy) return;
     if (!userCode.trim() || !password) {
-      setError("Enter your user code and password.");
+      setError("Enter your username and password.");
       return;
     }
     setBusy(true);
@@ -54,6 +89,7 @@ export default function Login({ onLoggedIn }) {
         <span className="lg-bg-b" />
         <span className="lg-bg-c" />
       </div>
+      <pre className="lg-spec" aria-hidden="true">{SPEC}</pre>
 
       <form className="lg-card" onSubmit={submit}>
         {/* decorative corner shapes and dots */}
@@ -69,24 +105,26 @@ export default function Login({ onLoggedIn }) {
           </div>
 
           <h1 className="lg-title">QC Automation Console</h1>
-          <p className="lg-sub">Sign in with your ERP login to continue</p>
+          <p className="lg-sub">Sign in with your GoodBooks ERP credentials to continue.</p>
 
+          <label className="lg-label" htmlFor="lg-user">Username</label>
           <div className="lg-field">
             <svg className="lg-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
             </svg>
             <input id="lg-user" className="lg-input" value={userCode} autoFocus autoComplete="username"
-              placeholder="User code" aria-label="User code" onChange={(e) => setUserCode(e.target.value)} />
+              placeholder="User Code/Mobile Number/Email Id" onChange={(e) => setUserCode(e.target.value)} />
           </div>
 
+          <label className="lg-label" htmlFor="lg-pass">Password</label>
           <div className="lg-field">
             <svg className="lg-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="4" y="10.5" width="16" height="10" rx="2.5" />
               <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
             </svg>
             <input id="lg-pass" className="lg-input" type={showPw ? "text" : "password"} value={password}
-              autoComplete="current-password" placeholder="Password" aria-label="Password"
+              autoComplete="current-password" placeholder="Enter Password"
               onChange={(e) => setPassword(e.target.value)} />
             <button type="button" className="lg-eye" onClick={() => setShowPw((v) => !v)}
               aria-label={showPw ? "Hide password" : "Show password"} title={showPw ? "Hide password" : "Show password"}>
@@ -119,110 +157,132 @@ export default function Login({ onLoggedIn }) {
 
 const STYLES = `
 /* every rule starts with .lg-page so the global input / button rules in index.css cannot override it */
+
+/* Light, on the console's own chassis: the same greys, petrol, type and corner
+   radii as every page inside, so signing in and working are one surface. */
 .lg-page {
   position: fixed; inset: 0; overflow: auto;
   display: grid; place-items: center; padding: 24px;
-  background: linear-gradient(135deg, #f0eefd 0%, #e0dcfa 45%, #cdc6f5 100%);
+  background: #f4f5f9;
   font-family: inherit;
+  color: #171a2b;
 }
 
-/* soft diagonal shapes behind the card (light, no dark colours) */
-.lg-page .lg-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* The generated spec, full-bleed and barely there. */
+.lg-page .lg-spec {
+  position: absolute; margin: 0; z-index: 0; pointer-events: none; user-select: none;
+  top: 40px; left: 44px; right: 0;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12.5px; line-height: 1.85; white-space: pre;
+  color: #c7cbe0;
+}
+
+/* Soft sweeps across the bottom-right, carried over from the old sign-in but
+   rebuilt in petrol on the chassis grey. They are kept to that quadrant so the
+   spec watermark top-left stays legible, and they sit behind it. */
+.lg-page .lg-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 .lg-page .lg-bg span { position: absolute; display: block; }
+/* overhead light */
 .lg-page .lg-bg-a {
-  width: 120vmax; height: 60vmax; left: -35vmax; top: -22vmax; transform: rotate(-38deg);
-  background: linear-gradient(120deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 75%);
+  inset: 0;
+  background: radial-gradient(95% 65% at 50% -8%, rgba(255, 255, 255, .85), rgba(244, 245, 249, 0) 60%);
 }
+/* the wave: a wide ellipse rolling in from the bottom-right corner */
 .lg-page .lg-bg-b {
-  width: 95vmax; height: 55vmax; right: -38vmax; bottom: -30vmax; border-radius: 50%; transform: rotate(-22deg);
-  background: linear-gradient(135deg, rgba(150, 133, 242, .55), rgba(190, 177, 249, .25));
+  width: 108vmax; height: 62vmax; right: -34vmax; bottom: -32vmax;
+  border-radius: 50%; transform: rotate(-20deg);
+  background: linear-gradient(135deg, rgba(79, 70, 229, .16), rgba(79, 70, 229, .05) 70%);
 }
+/* a lighter band cutting across it, which is what gives the fold its edge */
 .lg-page .lg-bg-c {
-  width: 38vmax; height: 150vmax; right: 8%; top: -25vmax; transform: rotate(34deg);
-  background: linear-gradient(90deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0));
+  width: 36vmax; height: 150vmax; right: 6%; top: -26vmax;
+  transform: rotate(32deg);
+  background: linear-gradient(90deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0));
 }
 
 .lg-page .lg-card {
-  position: relative; box-sizing: border-box; overflow: hidden;
-  width: 100%; max-width: 420px; margin: auto;
-  background: rgba(252, 252, 255, .88); border-radius: 26px;
-  border: 1px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 24px 55px rgba(98, 80, 214, .22), 0 3px 12px rgba(98, 80, 214, .10);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  position: relative; z-index: 1; box-sizing: border-box; overflow: hidden;
+  width: 100%; max-width: 380px; margin: auto;
+  background: #ffffff; border-radius: 6px;
+  border: 1px solid #e7e9f0;
+  box-shadow: 0 14px 38px rgba(20, 24, 45, .12);
 }
-.lg-page .lg-inner { position: relative; z-index: 1; display: flex; flex-direction: column; padding: 44px 36px 28px; }
+.lg-page .lg-inner { position: relative; z-index: 1; display: flex; flex-direction: column; padding: 30px 30px 28px; }
 
-/* small corner curve, like the reference */
+/* Standby lamp across the top of the plate. */
 .lg-page .lg-deco { position: absolute; display: block; pointer-events: none; }
 .lg-page .lg-deco-tl {
-  width: 170px; height: 100px; top: -52px; left: -42px; border-radius: 50%; transform: rotate(-22deg);
-  background: linear-gradient(135deg, #cbc2f6 0%, #e3defb 100%);
+  width: 100%; height: 3px; top: 0; left: 0; border-radius: 0; transform: none;
+  background: linear-gradient(90deg, #4f46e5 0 92px, #e7e9f0 92px);
 }
 
+/* Graphite tile with a light glyph - the same mark the sidebar carries. */
 .lg-page .lg-logo {
-  width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 16px;
-  display: flex; align-items: center; justify-content: center; color: #fff;
-  background: linear-gradient(135deg, #6a58ea, #5233cf);
-  box-shadow: 0 8px 20px rgba(98, 80, 214, .35);
+  width: 40px; height: 40px; border-radius: 4px; margin: 0 auto 18px;
+  display: flex; align-items: center; justify-content: center; color: #ffffff;
+  background: #171a2b; border: none;
 }
-.lg-page .lg-title { margin: 0; text-align: center; font-size: 24px; font-weight: 700; color: #1d1b4f; letter-spacing: -.3px; }
-.lg-page .lg-sub { margin: 7px 0 26px; text-align: center; font-size: 14px; color: #44477a; }
+.lg-page .lg-title { margin: 0; text-align: center; font-size: 20px; font-weight: 600; color: #171a2b; letter-spacing: -.2px; }
+.lg-page .lg-sub { margin: 7px 0 22px; text-align: center; font-size: 13.5px; line-height: 1.5; color: #565c75; }
 
-.lg-page .lg-field { position: relative; display: flex; align-items: center; margin-bottom: 14px; }
+.lg-page .lg-label {
+  display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 500; color: #565c75;
+}
+.lg-page .lg-field { position: relative; display: flex; align-items: center; margin-bottom: 15px; }
 .lg-page .lg-ico {
-  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
-  color: #5d6190; pointer-events: none; display: block;
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  color: #8a90a6; pointer-events: none; display: block;
 }
 .lg-page .lg-field .lg-input {
-  width: 100%; box-sizing: border-box; height: 48px; padding: 0 46px 0 46px;
-  font-size: 15px; font-weight: 600; font-family: inherit; color: #1d1b4f;
-  background: rgba(244, 243, 253, .9); border: 1px solid #e3e2f4; border-radius: 13px; outline: none; box-shadow: none;
+  width: 100%; box-sizing: border-box; height: 44px; padding: 0 42px;
+  font-size: 14.5px; font-weight: 400; font-family: inherit; color: #171a2b;
+  background: #ffffff; border: 1px solid #d6d9e4; border-radius: 4px; outline: none; box-shadow: none;
   transition: border-color .15s, box-shadow .15s, background .15s;
 }
-.lg-page .lg-field .lg-input::placeholder { color: #66699a; font-weight: 400; }
-.lg-page .lg-field .lg-input:focus { background: #fff; border-color: #7a67ea; box-shadow: 0 0 0 4px rgba(122, 103, 234, .16); }
-.lg-page .lg-field:focus-within .lg-ico { color: #5b49df; }
+.lg-page .lg-field .lg-input::placeholder { color: #a3a8bb; }
+.lg-page .lg-field .lg-input:focus { background: #ffffff; border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, .16); }
+.lg-page .lg-field:focus-within .lg-ico { color: #4f46e5; }
 
 .lg-page .lg-eye {
-  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  width: 34px; height: 34px; min-width: 0; padding: 0; margin: 0;
+  position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+  width: 32px; height: 32px; min-width: 0; padding: 0; margin: 0;
   display: flex; align-items: center; justify-content: center;
-  background: transparent; border: none; box-shadow: none; border-radius: 8px;
-  color: #5d6190; cursor: pointer;
+  background: transparent; border: none; box-shadow: none; border-radius: 4px;
+  color: #8a90a6; cursor: pointer;
 }
-.lg-page .lg-eye:hover { color: #4527c9; background: rgba(122, 103, 234, .12); border: none; }
+.lg-page .lg-eye:hover { color: #171a2b; background: rgba(20, 24, 45, .07); border: none; }
 .lg-page .lg-eye:active { transform: translateY(-50%); }
+.lg-page .lg-eye:focus-visible { outline: 2px solid #4f46e5; outline-offset: 1px; }
 
 .lg-page .lg-error {
-  margin: 0 0 14px; padding: 10px 12px; font-size: 13px; line-height: 1.4;
-  color: #b42318; background: #fef0ee; border: 1px solid #f9c9c2; border-radius: 10px;
+  margin: 0 0 14px; padding: 10px 12px; font-size: 13px; line-height: 1.45;
+  color: #b42318; background: #fef2f2; border: 1px solid #f7c1bd; border-radius: 4px;
 }
 
-/* filled purple button like the reference */
+/* The one bold thing: --brand, the same petrol as Run and Fetch existing tests. */
 .lg-page .lg-btn {
-  height: 50px; width: 100%; margin-top: 8px; padding: 0 15px; cursor: pointer;
+  height: 44px; width: 100%; margin-top: 6px; padding: 0 15px; cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  font-size: 15.5px; font-weight: 600; font-family: inherit; color: #fff;
-  background: linear-gradient(135deg, #7765f2 0%, #6a3fe0 100%); border: none; border-radius: 13px;
-  box-shadow: 0 10px 22px rgba(106, 78, 232, .35);
-  transition: transform .12s, box-shadow .12s, filter .12s;
+  font-size: 14.5px; font-weight: 600; font-family: inherit; color: #ffffff;
+  background: #4f46e5; border: 1px solid #4f46e5; border-radius: 4px; box-shadow: none;
+  transition: background .13s, transform .1s;
 }
-.lg-page .lg-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #7765f2 0%, #6a3fe0 100%); color: #fff; border: none;
-  filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 14px 28px rgba(106, 78, 232, .45);
-}
-.lg-page .lg-btn:active:not(:disabled) { transform: translateY(0); }
-.lg-page .lg-btn:disabled { opacity: .75; cursor: default; }
+.lg-page .lg-btn:hover:not(:disabled) { background: #4338ca; border-color: #4338ca; color: #ffffff; }
+.lg-page .lg-btn:active:not(:disabled) { transform: translateY(1px); }
+.lg-page .lg-btn:disabled { opacity: .5; cursor: default; }
+.lg-page .lg-btn:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; }
 .lg-page .lg-spin {
-  width: 16px; height: 16px; border-radius: 50%;
-  border: 2.5px solid rgba(255, 255, 255, .4); border-top-color: #fff;
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, .32); border-top-color: #ffffff;
   animation: lg-rot .7s linear infinite;
 }
 @keyframes lg-rot { to { transform: rotate(360deg); } }
 
-
-@media (max-width: 460px) {
-  .lg-page .lg-inner { padding: 36px 22px 24px; }
-  .lg-page .lg-card { border-radius: 20px; }
+@media (prefers-reduced-motion: reduce) {
+  .lg-page .lg-spin { animation: none; border-top-color: #ffffff; opacity: .9; }
+  .lg-page .lg-btn, .lg-page .lg-field .lg-input { transition: none; }
 }
+
+@media (max-width: 760px) { .lg-page .lg-spec { display: none; } }
+@media (max-width: 460px) { .lg-page .lg-inner { padding: 26px 20px 24px; } }
 `;

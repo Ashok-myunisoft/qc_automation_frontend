@@ -250,7 +250,7 @@ export default function HistoryPage({ apiBase, filter, onClearFilter }) {
                     {j.status === "failed" ? (
                       <span className="badge danger"><IconX size={12} strokeWidth={2.6} /> Run error</span>
                     ) : (
-                      <span className="badge accent"><span className="pulse" style={{ background: "#60a5fa" }} /> {j.status === "queued" ? "Queued" : "Running"}</span>
+                      <span className="badge accent"><span className="pulse" /> {j.status === "queued" ? "Queued" : "Running"}</span>
                     )}
                     <div className="history-sub">{j.progress || j.last_log || "—"}</div>
                   </td>

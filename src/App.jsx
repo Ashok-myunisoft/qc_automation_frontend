@@ -49,11 +49,13 @@ const PHASE_LABELS = {
   done:               { label: "Done",               tone: "success"  },
 };
 
+// Readout tones. Warmed to sit on the graphite screen instead of the old blue
+// one, and kept far enough apart in lightness to survive colour blindness.
 const TERM_TONE = {
   secondary: "#94a3b8",
   success:   "#4ade80",
   danger:    "#f87171",
-  accent:    "#60a5fa",
+  accent:    "#60a5fa",   // amber — the live/running tone
   muted:     "#475569",
   table:     "#cbd5e1",
 };

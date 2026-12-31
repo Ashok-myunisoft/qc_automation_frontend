@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconPlus, IconSearch, IconTrash, IconX } from "./icons";
-import { errorText } from "./ScreenChat";
+import { avatarTint, errorText } from "./ScreenChat";
 import { timeAgo } from "./tracking";
 
 // Issues: anyone can raise a concern; the QC team looks into it and moves it
@@ -347,7 +347,7 @@ export default function IssuesPage({ apiBase, catalog, initial, openIssueId }) {
                 </div>
               ) : (
                 <div key={c.id} className="iss-comment">
-                  <div className="disc-avatar" aria-hidden="true">{(c.author_name || "?").trim().charAt(0).toUpperCase()}</div>
+                  <div className="disc-avatar" data-tint={avatarTint(c.author_code || c.author_name)} aria-hidden="true">{(c.author_name || "?").trim().charAt(0).toUpperCase()}</div>
                   <div className="iss-comment-main">
                     <div className="disc-meta">
                       <span className="disc-author">{c.author_name}</span>
